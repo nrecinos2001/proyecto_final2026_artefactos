@@ -23,7 +23,7 @@
  *   LED verde -> D26 / D1 (con resistencia 220 Ω)
  *   LED rojo  -> D27 / D2 (con resistencia 220 Ω)
  *   Relé bomba VCC -> VIN (5 V), IN -> D25 / D7
- *   Buzzer (+) -> D13 / D8   (en el NodeMCU, D8 debe estar en bajo al arrancar: un buzzer activo no estorba)
+ *   Módulo de buzzer de 3 pines: S -> D13 / D8, + -> 3V3, - -> GND   (suena con un tono de 2 kHz, sea activo o pasivo)
  */
 
 #if defined(ESP32)
@@ -86,6 +86,8 @@ const uint8_t PIN_TURBIDEZ  = A0;
 // Ponga false si su módulo de relé se activa con LOW (muchos módulos chinos lo hacen).
 const bool RELE_ACTIVO_ALTO = true;
 
+const unsigned int FRECUENCIA_BUZZER_HZ = 2000;
+
 // ========================= ESTADO ============================
 WiFiClient wifiClient;
 PubSubClient mqtt(wifiClient);
@@ -99,15 +101,28 @@ unsigned long ultimaConexionBroker = 0;  // última vez que el broker estuvo con
 
 float ultimaDistancia = -1;   // última mediana válida (cm)
 bool modoRespaldo = false;
+bool buzzerSonando = false;
 
 enum Nivel { NORMAL, BAJO, CRITICO };
 Nivel nivelLocal = NORMAL;
 
 // ===================== SALIDAS FÍSICAS =======================
+void aplicarBuzzer(bool sonar) {
+  if (sonar == buzzerSonando) return;
+  buzzerSonando = sonar;
+  if (sonar) {
+    tone(PIN_BUZZER, FRECUENCIA_BUZZER_HZ);
+    return;
+  }
+  noTone(PIN_BUZZER);
+  pinMode(PIN_BUZZER, OUTPUT);
+  digitalWrite(PIN_BUZZER, LOW);
+}
+
 void aplicarSalidas(bool ledVerde, bool ledRojo, bool buzzer, bool bomba) {
   digitalWrite(PIN_LED_VERDE, ledVerde ? HIGH : LOW);
   digitalWrite(PIN_LED_ROJO,  ledRojo  ? HIGH : LOW);
-  digitalWrite(PIN_BUZZER,    buzzer   ? HIGH : LOW);
+  aplicarBuzzer(buzzer);
   bool nivelRele = RELE_ACTIVO_ALTO ? bomba : !bomba;
   digitalWrite(PIN_BOMBA, nivelRele ? HIGH : LOW);
 }
@@ -280,6 +295,7 @@ void setup() {
   pinMode(PIN_LED_VERDE, OUTPUT);
   pinMode(PIN_LED_ROJO, OUTPUT);
   pinMode(PIN_BUZZER, OUTPUT);
+  digitalWrite(PIN_BUZZER, LOW);
   pinMode(PIN_BOMBA, OUTPUT);
   aplicarNivel(NORMAL);
 
