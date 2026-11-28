@@ -1,0 +1,116 @@
+{
+  "version": 1,
+  "author": "Calderon, Calidonio, Recinos, Hernandez - UCA",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "wokwi-esp32-devkit-v1", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+    {
+      "type": "wokwi-hc-sr04",
+      "id": "ultra",
+      "top": 185,
+      "left": 150,
+      "rotate": 180,
+      "attrs": { "distance": "8" }
+    },
+    { "type": "wokwi-resistor", "id": "r1", "top": 76, "left": 150, "attrs": { "value": "1000" } },
+    {
+      "type": "wokwi-resistor",
+      "id": "r2",
+      "top": 105.6,
+      "left": 100.5,
+      "rotate": 90,
+      "attrs": { "value": "2000" }
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "turb",
+      "top": 202.9,
+      "left": -560,
+      "rotate": 180,
+      "attrs": { "value": "870" }
+    },
+    { "type": "wokwi-relay-module", "id": "rele", "top": 195, "left": -460, "rotate": 90, "attrs": {} },
+    {
+      "type": "wokwi-resistor",
+      "id": "rV",
+      "top": 195.1,
+      "left": -339.5,
+      "rotate": 90,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "ledV",
+      "top": 222,
+      "left": -325,
+      "rotate": 180,
+      "attrs": { "color": "green" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "rR",
+      "top": 195.1,
+      "left": -259.5,
+      "rotate": 90,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "ledR",
+      "top": 222,
+      "left": -245,
+      "rotate": 180,
+      "attrs": { "color": "red" }
+    },
+    {
+      "type": "wokwi-buzzer",
+      "id": "bz",
+      "top": 175.4,
+      "left": -170,
+      "rotate": 180,
+      "attrs": { "volume": "0.1" }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "nota",
+      "top": 355,
+      "left": -560,
+      "attrs": {
+        "text": "El potenciómetro hace de sensor de turbidez.\nEn el circuito real: VCC a VIN y la salida\npasa por 10k hacia D34, con 20k de D34 a GND."
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "notaBuzzer",
+      "top": 355,
+      "left": -190,
+      "attrs": { "text": "Buzzer real de 3 pines:\nS a D13, + a 3V3 y - a GND." }
+    }
+  ],
+  "connections": [
+    [ "esp:TX0", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX0", "$serialMonitor:TX", "", [] ],
+    [ "ultra:TRIG", "esp:D19", "blue", [ "v-112.8" ] ],
+    [ "ultra:ECHO", "r1:2", "cyan", [ "v-103.3" ] ],
+    [ "r1:1", "r2:1", "cyan", [] ],
+    [ "r2:1", "esp:D18", "cyan", [] ],
+    [ "ultra:GND", "r2:2", "black", [ "v-44.5" ] ],
+    [ "r2:2", "esp:GND.1", "black", [ "v8.5" ] ],
+    [ "ultra:VCC", "esp:VIN", "red", [ "v-10", "h91.3", "v145", "*", "v161.5", "h-20" ] ],
+    [ "turb:SIG", "esp:D34", "gold", [ "v-156.9" ] ],
+    [ "turb:VCC", "esp:3V3", "orange", [ "v-8", "h-35", "v143", "*", "v186.5", "h20" ] ],
+    [ "turb:GND", "esp:GND.2", "black", [ "v-8", "h39.4", "v93", "*", "v146", "h-35" ] ],
+    [ "rele:IN", "esp:D25", "white", [ "v-68.7" ] ],
+    [ "rele:GND", "esp:GND.2", "black", [ "v-15", "h49.5", "v150", "*", "v146", "h-35" ] ],
+    [ "rele:VCC", "esp:VIN", "red", [ "v-5", "h29.5", "v165", "*", "v161.5", "h-20" ] ],
+    [ "ledV:A", "rV:2", "green", [] ],
+    [ "rV:1", "esp:D26", "green", [ "v-70.2" ] ],
+    [ "ledV:C", "esp:GND.2", "black", [ "v-12", "h25", "v77", "*", "v146", "h-35" ] ],
+    [ "ledR:A", "rR:2", "magenta", [] ],
+    [ "rR:1", "esp:D27", "magenta", [ "v-60.4" ] ],
+    [ "ledR:C", "esp:GND.2", "black", [ "v-12", "h25", "v77", "*", "v146", "h-35" ] ],
+    [ "bz:2", "esp:D13", "purple", [ "v-35.5" ] ],
+    [ "bz:1", "esp:GND.2", "black", [ "v-6", "h37", "v126", "*", "v146", "h-35" ] ]
+  ],
+  "dependencies": {}
+}
