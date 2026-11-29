@@ -1,5 +1,5 @@
 /*
- * Firmware ESP8266 (NodeMCU) - Monitoreo IoT de cisternas
+ * Firmware ESP32 / ESP8266 (NodeMCU) - Monitoreo IoT de cisternas
  * Proyecto final Programación de Artefactos (UCA)
  *
  * Cumple el contrato MQTT del README del repo proyecto_final2026_artefactos:
@@ -12,20 +12,25 @@
  * Librerías (Gestor de librerías del Arduino IDE):
  *   - PubSubClient (Nick O'Leary)
  *   - ArduinoJson  (Benoit Blanchon) v7
- * Placa: "NodeMCU 1.0 (ESP-12E Module)" del core ESP8266.
+ * Placa: "ESP32 Dev Module" del core ESP32, o "NodeMCU 1.0 (ESP-12E Module)" del core ESP8266.
+ * El diagrama de Wokwi del ESP32 está en diagram.json.
  *
- * Conexiones sugeridas (cámbielas en la sección PINES si usa otras):
+ * Conexiones sugeridas (cámbielas en la sección PINES si usa otras), como "pin del ESP32 / pin del NodeMCU":
  *   HC-SR04  VCC -> VIN (5 V), GND -> GND
- *            TRIG -> D5
- *            ECHO -> divisor 1 kΩ / 2 kΩ -> D6   (el ECHO sale a 5 V; el ESP8266 aguanta 3.3 V)
- *   Turbidez salida -> divisor 10 kΩ / 20 kΩ -> A0
- *   LED verde -> D1 (con resistencia 220 Ω)
- *   LED rojo  -> D2 (con resistencia 220 Ω)
- *   Relé bomba IN -> D7
- *   Buzzer (+) -> D8   (D8 debe estar en bajo al arrancar: un buzzer activo no estorba)
+ *            TRIG -> D19 / D5
+ *            ECHO -> divisor 1 kΩ y 2 kΩ -> D18 / D6   (el ECHO sale a 5 V; el ESP aguanta 3.3 V)
+ *   Turbidez VCC -> VIN (5 V); salida -> divisor 10 kΩ y 20 kΩ -> D34 / A0
+ *   LED verde -> D26 / D1 (con resistencia 220 Ω)
+ *   LED rojo  -> D27 / D2 (con resistencia 220 Ω)
+ *   Relé bomba VCC -> VIN (5 V), IN -> D25 / D7
+ *   Módulo de buzzer de 3 pines: S -> D13 / D8, + -> 3V3, - -> GND   (suena con un tono de 2 kHz, sea activo o pasivo)
  */
 
+#if defined(ESP32)
+#include <WiFi.h>
+#else
 #include <ESP8266WiFi.h>
+#endif
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
 
@@ -60,6 +65,15 @@ const float D_CRITICO_CM = 17.0;  // crítico si d > 17 cm
 const float HISTERESIS_CM = 0.5;  // evita que el buzzer parpadee en el límite
 
 // ========================== PINES ============================
+#if defined(ESP32)
+const uint8_t PIN_TRIG      = 19;
+const uint8_t PIN_ECHO      = 18;
+const uint8_t PIN_LED_VERDE = 26;
+const uint8_t PIN_LED_ROJO  = 27;
+const uint8_t PIN_BOMBA     = 25;
+const uint8_t PIN_BUZZER    = 13;
+const uint8_t PIN_TURBIDEZ  = 34;
+#else
 const uint8_t PIN_TRIG      = D5;
 const uint8_t PIN_ECHO      = D6;
 const uint8_t PIN_LED_VERDE = D1;
@@ -67,9 +81,12 @@ const uint8_t PIN_LED_ROJO  = D2;
 const uint8_t PIN_BOMBA     = D7;
 const uint8_t PIN_BUZZER    = D8;
 const uint8_t PIN_TURBIDEZ  = A0;
+#endif
 
 // Ponga false si su módulo de relé se activa con LOW (muchos módulos chinos lo hacen).
 const bool RELE_ACTIVO_ALTO = true;
+
+const unsigned int FRECUENCIA_BUZZER_HZ = 2000;
 
 // ========================= ESTADO ============================
 WiFiClient wifiClient;
@@ -84,15 +101,28 @@ unsigned long ultimaConexionBroker = 0;  // última vez que el broker estuvo con
 
 float ultimaDistancia = -1;   // última mediana válida (cm)
 bool modoRespaldo = false;
+bool buzzerSonando = false;
 
 enum Nivel { NORMAL, BAJO, CRITICO };
 Nivel nivelLocal = NORMAL;
 
 // ===================== SALIDAS FÍSICAS =======================
+void aplicarBuzzer(bool sonar) {
+  if (sonar == buzzerSonando) return;
+  buzzerSonando = sonar;
+  if (sonar) {
+    tone(PIN_BUZZER, FRECUENCIA_BUZZER_HZ);
+    return;
+  }
+  noTone(PIN_BUZZER);
+  pinMode(PIN_BUZZER, OUTPUT);
+  digitalWrite(PIN_BUZZER, LOW);
+}
+
 void aplicarSalidas(bool ledVerde, bool ledRojo, bool buzzer, bool bomba) {
   digitalWrite(PIN_LED_VERDE, ledVerde ? HIGH : LOW);
   digitalWrite(PIN_LED_ROJO,  ledRojo  ? HIGH : LOW);
-  digitalWrite(PIN_BUZZER,    buzzer   ? HIGH : LOW);
+  aplicarBuzzer(buzzer);
   bool nivelRele = RELE_ACTIVO_ALTO ? bomba : !bomba;
   digitalWrite(PIN_BOMBA, nivelRele ? HIGH : LOW);
 }
@@ -265,6 +295,7 @@ void setup() {
   pinMode(PIN_LED_VERDE, OUTPUT);
   pinMode(PIN_LED_ROJO, OUTPUT);
   pinMode(PIN_BUZZER, OUTPUT);
+  digitalWrite(PIN_BUZZER, LOW);
   pinMode(PIN_BOMBA, OUTPUT);
   aplicarNivel(NORMAL);
 
@@ -273,7 +304,12 @@ void setup() {
   tTurbidez = base + "/turbidez";
   tEstado   = base + "/estado";
   tAlerta   = base + "/alerta";
+#if defined(ESP32)
+  analogReadResolution(10);
+  clientId  = String("esp32-") + CODIGO + "-" + String((uint32_t)ESP.getEfuseMac(), HEX);
+#else
   clientId  = String("esp8266-") + CODIGO + "-" + String(ESP.getChipId(), HEX);
+#endif
 
   conectarWiFi();  // si falla, el core reintenta solo en segundo plano
   mqtt.setServer(MQTT_HOST, MQTT_PORT);
