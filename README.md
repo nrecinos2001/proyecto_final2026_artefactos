@@ -96,7 +96,7 @@ a publicar este mensaje cada vez que se reconecta al broker.
 
 Respaldo local: si el ESP8266 pasa 60 s sin conexión al broker, debe decidir el
 LED y el buzzer por su cuenta con umbrales de distancia propios. Para la maqueta
-(H = 20 cm, A = 150 cm2): nivel bajo si d > 14 cm y crítico si d > 17 cm.
+(caja de 8 L, H = 15.2 cm): nivel bajo si d > 10.6 cm y crítico si d > 12.9 cm.
 
 Prueba rápida desde la terminal:
 
@@ -176,7 +176,7 @@ en el log con el código de respuesta.
 Las fórmulas están en [water-math.ts](artefactos_backend/src/common/water-math.ts)
 con sus pruebas (incluye el ejemplo de 550 L / 30 L/h = 18.3 h).
 
-## Consejos para la demostración (recipiente de 3 L)
+## Consejos para la demostración (caja de 8 L)
 
 En **Configuración** de la cisterna: H y A del recipiente real, ventana del
 caudal de 2–5 min y "minutos de nivel quieto" en 1 para que la turbidez responda

@@ -126,6 +126,9 @@ ESP8266 ─MQTT─► Mosquitto ─► NestJS (TypeORM) ─► PostgreSQL
 
 ## Datos de prueba
 
-La cisterna `demo` (3 L: H = 20 cm, A = 150 cm², porcentaje = 5 × (20 − d)) se crea
-sola al publicar en `cisterna/demo/...`. Para limpiar los datos o reiniciar la base,
-ver la sección 4 de [docs/OPERACION.md](docs/OPERACION.md).
+La maqueta es una caja de 8 L: H = 15.2 cm (lo que mide el sensor con la caja vacía),
+A = 526.3 cm² y porcentaje = 6.58 × (15.2 − d). `yarn semilla` crea la cisterna `demo`
+con esas medidas. Si la crea el primer mensaje en `cisterna/demo/...`, queda con los
+valores de fábrica (20 cm, 150 cm², 3 L) y hay que corregirlos en Configuración.
+Para limpiar los datos o reiniciar la base, ver la sección 4 de
+[docs/OPERACION.md](docs/OPERACION.md).

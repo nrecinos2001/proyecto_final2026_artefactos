@@ -61,10 +61,12 @@ const unsigned long INTERVALO_NIVEL_MS    = 60000UL;
 const unsigned long INTERVALO_TURBIDEZ_MS = 60000UL;
 #endif
 
-// Respaldo local (maqueta H = 20 cm, A = 150 cm2)
+// Respaldo local. ALTURA_CM es la distancia que mide el sensor con el recipiente vacío
+// (caja de 8 L de la maqueta: 15.2 cm). Debe coincidir con "Altura H" en la plataforma.
 const unsigned long TIEMPO_SIN_BROKER_MS = 60000UL;
-const float D_BAJO_CM    = 14.0;  // nivel bajo si d > 14 cm
-const float D_CRITICO_CM = 17.0;  // crítico si d > 17 cm
+const float ALTURA_CM    = 15.2;
+const float D_BAJO_CM    = ALTURA_CM * 0.70;  // bajo con menos del 30 %: d > 10.6 cm
+const float D_CRITICO_CM = ALTURA_CM * 0.85;  // crítico con menos del 15 %: d > 12.9 cm
 const float HISTERESIS_CM = 0.5;  // evita que el buzzer parpadee en el límite
 
 // ========================== PINES ============================

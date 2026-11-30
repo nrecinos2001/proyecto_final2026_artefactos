@@ -48,10 +48,10 @@ Se envían solo los campos que se quieren cambiar:
 
 ```bash
 curl -s -X PATCH $API/devices/$ID -H "$J" -d '{
-  "name": "Maqueta 3 L",
-  "heightCm": 20,
-  "areaCm2": 150,
-  "capacityLiters": 3
+  "name": "Maqueta 8 L",
+  "heightCm": 15.2,
+  "areaCm2": 526.3,
+  "capacityLiters": 8
 }' | jq
 ```
 
@@ -161,13 +161,13 @@ recordatorio de limpieza, **cada hora**; y el perfil, **a las 00:05** y al
 iniciar el backend, procesando todos los días pendientes desde el último
 procesado (si la laptop estuvo apagada varios días, se ponen al día todos).
 
-### 1.7 Valores recomendados para la maqueta de 3 L
+### 1.7 Valores recomendados para la maqueta de 8 L
 
 Para que todo responda rápido durante la presentación:
 
 ```bash
 curl -s -X PATCH $API/devices/$ID -H "$J" -d '{
-  "heightCm": 20, "areaCm2": 150, "capacityLiters": 3,
+  "heightCm": 15.2, "areaCm2": 526.3, "capacityLiters": 8,
   "windowMinutes": 2, "stableMinutes": 1, "turbidityConsecutive": 3
 }' | jq '{heightCm, areaCm2, capacityLiters, windowMinutes, stableMinutes}'
 ```
@@ -175,16 +175,20 @@ curl -s -X PATCH $API/devices/$ID -H "$J" -d '{
 La ventana de 2 min necesita al menos 3 lecturas, así que en la demo el firmware
 debe publicar cada 5 s. Con lecturas cada 60 s nunca hay caudal ni tiempo restante.
 
-Mida H y A del recipiente real. Con H = 20 cm y A = 150 cm², el porcentaje
-es **5 × (20 − d)**, así que cada distancia equivale a:
+H es lo que mide el sensor con la caja vacía (15.2 cm) y A sale de 8000 cm³ / 15.2 cm.
+Si miden el largo y el ancho por dentro, usen ese producto. Con estos valores el
+porcentaje es **6.58 × (15.2 − d)**, así que cada distancia equivale a:
 
 | Distancia `d` (cm) | Litros | % | Estado esperado |
 |---|---|---|---|
-| 2 | 2.70 | 90 | normal |
-| 8.5 | 1.73 | 57.5 | normal |
-| 15 | 0.75 | 25 | bajo |
-| 17.5 | 0.38 | 12.5 | crítico |
-| 18.5 | 0.23 | 7.5 | crítico (bajo la reserva: tiempo restante "En reserva") |
+| 3 | 6.42 | 80.3 | normal |
+| 6 | 4.84 | 60.5 | normal |
+| 11 | 2.21 | 27.6 | bajo |
+| 13 | 1.16 | 14.5 | crítico |
+| 14 | 0.63 | 7.9 | crítico (bajo la reserva: tiempo restante "En reserva") |
+
+El HC-SR04 no mide bien a menos de unos 3 cm, así que no llenen la caja por encima
+de 6 L (d = 3.8 cm).
 
 ---
 
@@ -206,11 +210,11 @@ Las lecturas se pueden inyectar de dos formas:
 
 - **Por MQTT** (prueba el camino real del ESP8266):
   ```bash
-  docker exec cisterna_mosquitto mosquitto_pub -t cisterna/demo/nivel -m '{"distancia": 8.5}'
+  docker exec cisterna_mosquitto mosquitto_pub -t cisterna/demo/nivel -m '{"distancia": 6}'
   ```
 - **Por HTTP**, sin pasar por el broker (igual que el panel "Simular lecturas" del tablero):
   ```bash
-  curl -s -X POST $API/devices/$ID/simulate -H "$J" -d '{"kind":"nivel","value":8.5}'
+  curl -s -X POST $API/devices/$ID/simulate -H "$J" -d '{"kind":"nivel","value":6}'
   ```
 
 Un atajo para ver el estado resumido:
@@ -226,34 +230,34 @@ st
 curl -s $API/health
 # {"status":"ok","mqtt":"conectado"}
 
-docker exec cisterna_mosquitto mosquitto_pub -t cisterna/demo/nivel -m '{"distancia": 8.5}'
+docker exec cisterna_mosquitto mosquitto_pub -t cisterna/demo/nivel -m '{"distancia": 6}'
 st
 ```
 
 **Resultado esperado:**
-- `level.distanceCm` = 8.5, `liters` ≈ 1.725, `percent` = 57.5, `state` = `normal`.
+- `level.distanceCm` = 6, `liters` ≈ 4.84, `percent` ≈ 60.5, `state` = `normal`.
 - El tablero se actualiza solo, sin recargar la página.
 
-También se aceptan `8.5` sin JSON y `{"distanceCm": 8.5}`. Un payload inválido
+También se aceptan `6` sin JSON y `{"distanceCm": 6}`. Un payload inválido
 (p. ej. `hola`) se descarta y aparece un aviso en el log del backend.
 
 ### 2.2 Alertas de nivel, LED/buzzer y histéresis
 
 ```bash
 pub() { docker exec cisterna_mosquitto mosquitto_pub -t cisterna/demo/nivel -m "{\"distancia\": $1}"; sleep 1; }
-pub 15;   st | jq '{s: .level.state, a: .alerts}'   # 25 %   → bajo,    alerta NIVEL_BAJO
-pub 17.5; st | jq '{s: .level.state, a: .alerts}'   # 12.5 % → critico, NIVEL_CRITICO (se resuelve NIVEL_BAJO)
-pub 16.8; st | jq '{s: .level.state, a: .alerts}'   # 16 %   → sigue critico (histéresis: hace falta ≥ 17 %)
-pub 16;   st | jq '{s: .level.state, a: .alerts}'   # 20 %   → bajo
-pub 13;   st | jq '{s: .level.state, a: .alerts}'   # 35 %   → normal, sin alertas de nivel
+pub 11;   st | jq '{s: .level.state, a: .alerts}'   # 27.6 % → bajo,    alerta NIVEL_BAJO
+pub 13;   st | jq '{s: .level.state, a: .alerts}'   # 14.5 % → critico, NIVEL_CRITICO (se resuelve NIVEL_BAJO)
+pub 12.7; st | jq '{s: .level.state, a: .alerts}'   # 16.4 % → sigue critico (histéresis: hace falta ≥ 17 %)
+pub 12.3; st | jq '{s: .level.state, a: .alerts}'   # 19.1 % → bajo
+pub 10;   st | jq '{s: .level.state, a: .alerts}'   # 34.2 % → normal, sin alertas de nivel
 ```
 
 **Resultado esperado:**
 - En el monitor del broker, cada cambio de estado publica en `cisterna/demo/alerta` (retenido):
   ```
-  {"estado":"bajo","led":"rojo","buzzer":false,"bomba":true,"porcentaje":25}
-  {"estado":"critico","led":"rojo","buzzer":true,"bomba":false,"porcentaje":12.5}
-  {"estado":"normal","led":"verde","buzzer":false,"bomba":true,"porcentaje":35}
+  {"estado":"bajo","led":"rojo","buzzer":false,"bomba":true,"porcentaje":27.6}
+  {"estado":"critico","led":"rojo","buzzer":true,"bomba":false,"porcentaje":14.5}
+  {"estado":"normal","led":"verde","buzzer":false,"bomba":true,"porcentaje":34.2}
   ```
 - En la web aparecen el aviso emergente y el banner de la alerta. "Enterado"
   la marca como vista (`POST /alerts/:id/ack`).
@@ -265,10 +269,10 @@ pub 13;   st | jq '{s: .level.state, a: .alerts}'   # 35 %   → normal, sin ale
 ### 2.3 Caudal y tiempo restante (vaciado)
 
 Con `windowMinutes` = 2 (sección 1.7), envíe una lectura cada 5 s bajando el
-agua 0.2 cm por lectura (0.03 L cada 5 s = 21.6 L/h):
+agua 0.2 cm por lectura (0.105 L cada 5 s = 75.8 L/h):
 
 ```bash
-for d in $(LC_ALL=C seq 8 0.2 11); do
+for d in $(LC_ALL=C seq 6 0.2 9); do
   docker exec cisterna_mosquitto mosquitto_pub -t cisterna/demo/nivel -m "{\"distancia\": $d}"
   sleep 5
 done
@@ -276,10 +280,10 @@ st | jq '{flow, estimate}'
 ```
 
 **Resultado esperado:**
-- `flow.trend` = `vaciando` y `flow.litersPerHour` ≈ −21.6.
+- `flow.trend` = `vaciando` y `flow.litersPerHour` ≈ −75.8.
 - `estimate.method` = `directo` mientras el perfil tenga menos de 3 días.
-- `estimate.hours` ≈ (litros actuales − 0.3 L de reserva) / 21.6. Por ejemplo,
-  con d = 11 (1.35 L) da ≈ 0.049 h ≈ 3 min.
+- `estimate.hours` ≈ (litros actuales − 0.8 L de reserva) / 75.8. Por ejemplo,
+  con d = 9 (3.26 L) da ≈ 0.032 h ≈ 2 min.
 - En el tablero, la tarjeta "Tiempo restante de agua" muestra la duración y la hora aproximada.
 
 **Validación con cronómetro (la del anteproyecto):** saque agua a ritmo
@@ -309,7 +313,7 @@ cd artefactos_backend && yarn test
 Igual que el paso anterior, pero bajando la distancia (el agua sube):
 
 ```bash
-for d in $(LC_ALL=C seq 11 -0.2 8); do
+for d in $(LC_ALL=C seq 9 -0.2 6); do
   docker exec cisterna_mosquitto mosquitto_pub -t cisterna/demo/nivel -m "{\"distancia\": $d}"
   sleep 5
 done
