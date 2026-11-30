@@ -15,14 +15,15 @@
  * Placa: "ESP32 Dev Module" del core ESP32, o "NodeMCU 1.0 (ESP-12E Module)" del core ESP8266.
  * El diagrama de Wokwi del ESP32 está en diagram.json.
  *
- * Conexiones sugeridas (cámbielas en la sección PINES si usa otras), como "pin del ESP32 / pin del NodeMCU":
+ * Conexiones (cámbielas en la sección PINES si usa otras), como "pin del ESP32 / pin del NodeMCU".
+ * La guía hueco por hueco de la protoboard está en CONEXIONES_PROTOBOARD.md.
  *   HC-SR04  VCC -> VIN (5 V), GND -> GND
  *            TRIG -> D19 / D5
- *            ECHO -> divisor 1 kΩ y 2 kΩ -> D18 / D6   (el ECHO sale a 5 V; el ESP aguanta 3.3 V)
- *   Turbidez VCC -> VIN (5 V); salida -> divisor 10 kΩ y 20 kΩ -> D34 / A0
- *   LED verde -> D26 / D1 (con resistencia 220 Ω)
- *   LED rojo  -> D27 / D2 (con resistencia 220 Ω)
- *   Relé bomba VCC -> VIN (5 V), IN -> D25 / D7
+ *            ECHO -> divisor de 330 Ω arriba y 2 x 330 Ω abajo -> D18 / D6   (el ECHO sale a 5 V; el ESP aguanta 3.3 V)
+ *   Turbidez VCC -> VIN (5 V); salida -> el mismo tipo de divisor -> D34 / A0
+ *   LED verde -> D26 / D1 (con resistencia de 330 Ω)
+ *   LED rojo  -> D27 / D2 (con resistencia de 330 Ω)
+ *   Relé de bomba (opcional, la maqueta no lo usa): VCC -> VIN (5 V), IN -> D25 / D7
  *   Módulo de buzzer de 3 pines: S -> D13 / D8, + -> 3V3, - -> GND   (suena con un tono de 2 kHz, sea activo o pasivo)
  */
 
@@ -35,6 +36,8 @@
 #include <ArduinoJson.h>
 
 // ======================= CONFIGURACIÓN =======================
+// Red de 2.4 GHz con contraseña normal (WPA2). El ESP32 no se conecta a redes de 5 GHz
+// ni a las que piden usuario y contraseña en una página; el hotspot del celular sirve.
 const char* WIFI_SSID     = "MI_RED";
 const char* WIFI_PASSWORD = "MI_CLAVE";
 
@@ -58,10 +61,12 @@ const unsigned long INTERVALO_NIVEL_MS    = 60000UL;
 const unsigned long INTERVALO_TURBIDEZ_MS = 60000UL;
 #endif
 
-// Respaldo local (maqueta H = 20 cm, A = 150 cm2)
+// Respaldo local. ALTURA_CM es la distancia que mide el sensor con el recipiente vacío
+// (caja de 8 L de la maqueta: 15.2 cm). Debe coincidir con "Altura H" en la plataforma.
 const unsigned long TIEMPO_SIN_BROKER_MS = 60000UL;
-const float D_BAJO_CM    = 14.0;  // nivel bajo si d > 14 cm
-const float D_CRITICO_CM = 17.0;  // crítico si d > 17 cm
+const float ALTURA_CM    = 15.2;
+const float D_BAJO_CM    = ALTURA_CM * 0.70;  // bajo con menos del 30 %: d > 10.6 cm
+const float D_CRITICO_CM = ALTURA_CM * 0.85;  // crítico con menos del 15 %: d > 12.9 cm
 const float HISTERESIS_CM = 0.5;  // evita que el buzzer parpadee en el límite
 
 // ========================== PINES ============================
@@ -86,6 +91,10 @@ const uint8_t PIN_TURBIDEZ  = A0;
 // Ponga false si su módulo de relé se activa con LOW (muchos módulos chinos lo hacen).
 const bool RELE_ACTIVO_ALTO = true;
 
+// Ponga false si el buzzer suena todo el tiempo con el LED verde (su módulo se activa con LOW).
+const bool BUZZER_ACTIVO_ALTO = true;
+const uint8_t BUZZER_EN_SILENCIO = BUZZER_ACTIVO_ALTO ? LOW : HIGH;
+
 const unsigned int FRECUENCIA_BUZZER_HZ = 2000;
 
 // ========================= ESTADO ============================
@@ -98,12 +107,19 @@ unsigned long ultimoNivel = 0;
 unsigned long ultimaTurbidez = 0;
 unsigned long ultimoIntentoMqtt = 0;
 unsigned long ultimaConexionBroker = 0;  // última vez que el broker estuvo conectado
+unsigned long ultimoIntentoWiFi = 0;
+bool wifiAvisado = false;
 
 float ultimaDistancia = -1;   // última mediana válida (cm)
 bool modoRespaldo = false;
 bool buzzerSonando = false;
 
 enum Nivel { NORMAL, BAJO, CRITICO };
+
+struct LecturaTurbidez {
+  int raw;
+  float voltaje;
+};
 Nivel nivelLocal = NORMAL;
 
 // ===================== SALIDAS FÍSICAS =======================
@@ -116,7 +132,7 @@ void aplicarBuzzer(bool sonar) {
   }
   noTone(PIN_BUZZER);
   pinMode(PIN_BUZZER, OUTPUT);
-  digitalWrite(PIN_BUZZER, LOW);
+  digitalWrite(PIN_BUZZER, BUZZER_EN_SILENCIO);
 }
 
 void aplicarSalidas(bool ledVerde, bool ledRojo, bool buzzer, bool bomba) {
@@ -173,13 +189,26 @@ float medirDistancia() {
   return (v[ini + m / 2 - 1] + v[ini + m / 2]) / 2.0f;
 }
 
-int leerTurbidezRaw() {
-  long suma = 0;
+// Promedio de 16 lecturas. En el ESP32 el voltaje sale de analogReadMilliVolts, que usa la
+// calibración de fábrica del ADC; raw / 1023 * 3.3 se desvía cerca de los 3 V.
+LecturaTurbidez leerTurbidez() {
+  long sumaRaw = 0;
+#if defined(ESP32)
+  long sumaMv = 0;
+#endif
   for (int i = 0; i < 16; i++) {
-    suma += analogRead(PIN_TURBIDEZ);
+    sumaRaw += analogRead(PIN_TURBIDEZ);
+#if defined(ESP32)
+    sumaMv += analogReadMilliVolts(PIN_TURBIDEZ);
+#endif
     delay(5);
   }
-  return (int)(suma / 16);
+  int raw = (int)(sumaRaw / 16);
+#if defined(ESP32)
+  return { raw, sumaMv / 16 / 1000.0f };
+#else
+  return { raw, raw / 1023.0f * 3.3f };
+#endif
 }
 
 // ========================= MQTT ==============================
@@ -218,12 +247,27 @@ void conectarWiFi() {
     Serial.print('.');
   }
   Serial.println();
-  if (WiFi.status() == WL_CONNECTED) {
-    Serial.print(F("WiFi OK, IP: "));
-    Serial.println(WiFi.localIP());
-  } else {
+  if (WiFi.status() != WL_CONNECTED) {
     Serial.println(F("Sin WiFi por ahora; se sigue midiendo y reintentando"));
   }
+}
+
+// Reintenta el WiFi cada 10 s si se cae (por ejemplo, si el hotspot del celular se apaga).
+void mantenerWiFi() {
+  if (WiFi.status() == WL_CONNECTED) {
+    if (!wifiAvisado) {
+      Serial.print(F("WiFi OK, IP: "));
+      Serial.println(WiFi.localIP());
+      wifiAvisado = true;
+    }
+    return;
+  }
+  wifiAvisado = false;
+  if (millis() - ultimoIntentoWiFi < 10000UL) return;
+  ultimoIntentoWiFi = millis();
+  Serial.println(F("Sin WiFi: reintentando"));
+  WiFi.disconnect();
+  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
 }
 
 // Intento de conexión no bloqueante: como máximo uno cada 5 s.
@@ -295,7 +339,7 @@ void setup() {
   pinMode(PIN_LED_VERDE, OUTPUT);
   pinMode(PIN_LED_ROJO, OUTPUT);
   pinMode(PIN_BUZZER, OUTPUT);
-  digitalWrite(PIN_BUZZER, LOW);
+  digitalWrite(PIN_BUZZER, BUZZER_EN_SILENCIO);
   pinMode(PIN_BOMBA, OUTPUT);
   aplicarNivel(NORMAL);
 
@@ -311,7 +355,8 @@ void setup() {
   clientId  = String("esp8266-") + CODIGO + "-" + String(ESP.getChipId(), HEX);
 #endif
 
-  conectarWiFi();  // si falla, el core reintenta solo en segundo plano
+  conectarWiFi();
+  ultimoIntentoWiFi = millis();
   mqtt.setServer(MQTT_HOST, MQTT_PORT);
   mqtt.setCallback(alRecibir);
   mqtt.setKeepAlive(15);
@@ -320,6 +365,7 @@ void setup() {
 }
 
 void loop() {
+  mantenerWiFi();
   mantenerMqtt();
   mqtt.loop();
 
@@ -343,12 +389,11 @@ void loop() {
 
   if (ahora - ultimaTurbidez >= INTERVALO_TURBIDEZ_MS || ultimaTurbidez == 0) {
     ultimaTurbidez = ahora;
-    int raw = leerTurbidezRaw();
-    float voltaje = raw / 1023.0f * 3.3f;
-    Serial.printf("-> turbidez raw=%d (%.2f V)\n", raw, voltaje);
+    LecturaTurbidez t = leerTurbidez();
+    Serial.printf("-> turbidez raw=%d (%.2f V)\n", t.raw, t.voltaje);
     if (mqtt.connected()) {
       char msg[48];
-      snprintf(msg, sizeof(msg), "{\"voltaje\":%.2f,\"raw\":%d}", voltaje, raw);
+      snprintf(msg, sizeof(msg), "{\"voltaje\":%.2f,\"raw\":%d}", t.voltaje, t.raw);
       mqtt.publish(tTurbidez.c_str(), msg);
     }
   }

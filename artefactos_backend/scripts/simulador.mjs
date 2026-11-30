@@ -7,7 +7,7 @@
 //   --code=<id>        código de la cisterna (tópico cisterna/<id>/...)   [demo]
 //   --url=<mqtt url>   broker                                  [mqtt://localhost:1883]
 //   --interval=<s>     segundos entre lecturas (el firmware usa 60)         [5]
-//   --height=<cm>      H, distancia sensor-fondo                            [20]
+//   --height=<cm>      H, distancia sensor-fondo                            [15.2]
 //   --rate=<cm/min>    velocidad a la que baja/sube el agua                 [0.5]
 //   --pausa=<s>        segundos con el nivel quieto al llegar a vacía o llena [120]
 //   --quieto           el nivel nunca se mueve
@@ -23,7 +23,7 @@ const args = Object.fromEntries(
 const code = args.code ?? 'demo';
 const url = args.url ?? process.env.MQTT_URL ?? 'mqtt://localhost:1883';
 const intervalS = Number(args.interval ?? 5);
-const H = Number(args.height ?? 20);
+const H = Number(args.height ?? 15.2);
 const rate = Number(args.rate ?? 0.5);
 const pauseMs = Number(args.pausa ?? 120) * 1000;
 const still = args.quieto === 'true';

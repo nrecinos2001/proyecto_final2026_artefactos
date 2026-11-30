@@ -44,10 +44,10 @@ async function findOrCreateDevice() {
   const devices = await call('/devices');
   const existing = devices.find((d) => d.code === code);
   if (existing) return existing;
-  console.log(`Creando la cisterna "${code}" (H = 20 cm, A = 150 cm2)`);
+  console.log(`Creando la cisterna "${code}" (caja de 8 L: H = 15.2 cm, A = 526.3 cm2)`);
   return call('/devices', {
     method: 'POST',
-    body: JSON.stringify({ code, name: `Cisterna ${code}`, heightCm: 20, areaCm2: 150 }),
+    body: JSON.stringify({ code, name: `Cisterna ${code}`, heightCm: 15.2, areaCm2: 526.3, capacityLiters: 8 }),
   });
 }
 

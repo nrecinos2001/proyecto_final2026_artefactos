@@ -6,7 +6,7 @@ const nf = (digits: number) =>
     maximumFractionDigits: digits,
   });
 
-/** Litros con decimales según el tamaño (la maqueta tiene 3 L) */
+/** Litros con decimales según el tamaño (la maqueta tiene 8 L) */
 export function liters(v: number) {
   const digits = Math.abs(v) < 10 ? 2 : Math.abs(v) < 100 ? 1 : 0;
   return `${nf(digits).format(v)} L`;
