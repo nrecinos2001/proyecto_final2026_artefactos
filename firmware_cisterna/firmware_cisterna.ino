@@ -1,37 +1,31 @@
 /*
- * Firmware ESP32 / ESP8266 (NodeMCU) - Monitoreo IoT de cisternas
+ * Firmware ESP32 - Monitoreo IoT de cisternas
  * Proyecto final Programación de Artefactos (UCA)
  *
- * Cumple el contrato MQTT del README del repo proyecto_final2026_artefactos:
+ * Cumple el contrato MQTT del README.md de la raíz del repositorio:
  *   Publica:   cisterna/<código>/nivel     {"distancia": 12.4}          (cm, mediana de 10)
  *              cisterna/<código>/turbidez  {"voltaje": 2.41, "raw": 748}
  *              cisterna/<código>/estado    online / offline (retenido, offline como Last Will)
  *   Se suscribe: cisterna/<código>/alerta  {"estado":"critico","led":"rojo","buzzer":true,"bomba":false,...}
- *   Respaldo:  si pasa 60 s sin broker, decide LED/buzzer/bomba con umbrales de distancia propios.
+ *   Respaldo:  si pasa 60 s sin broker, decide el LED y el buzzer con umbrales de distancia propios.
  *
  * Librerías (Gestor de librerías del Arduino IDE):
  *   - PubSubClient (Nick O'Leary)
  *   - ArduinoJson  (Benoit Blanchon) v7
- * Placa: "ESP32 Dev Module" del core ESP32, o "NodeMCU 1.0 (ESP-12E Module)" del core ESP8266.
- * El diagrama de Wokwi del ESP32 está en diagram.json.
+ * Placa: "ESP32 Dev Module" del core ESP32. El diagrama de Wokwi está en diagram.json.
  *
- * Conexiones (cámbielas en la sección PINES si usa otras), como "pin del ESP32 / pin del NodeMCU".
+ * Conexiones (cámbielas en la sección PINES si usa otras).
  * La guía hueco por hueco de la protoboard está en CONEXIONES_PROTOBOARD.md.
  *   HC-SR04  VCC -> VIN (5 V), GND -> GND
- *            TRIG -> D19 / D5
- *            ECHO -> divisor de 330 Ω arriba y 2 x 330 Ω abajo -> D18 / D6   (el ECHO sale a 5 V; el ESP aguanta 3.3 V)
- *   Turbidez VCC -> VIN (5 V); salida -> el mismo tipo de divisor -> D34 / A0
- *   LED verde -> D26 / D1 (con resistencia de 330 Ω)
- *   LED rojo  -> D27 / D2 (con resistencia de 330 Ω)
- *   Relé de bomba (opcional, la maqueta no lo usa): VCC -> VIN (5 V), IN -> D25 / D7
- *   Módulo de buzzer de 3 pines: S -> D13 / D8, + -> 3V3, - -> GND   (suena con un tono de 2 kHz, sea activo o pasivo)
+ *            TRIG -> D19
+ *            ECHO -> divisor de 330 Ω arriba y 2 x 330 Ω abajo -> D18   (el ECHO sale a 5 V; el ESP32 aguanta 3.3 V)
+ *   Turbidez VCC -> VIN (5 V); salida -> el mismo tipo de divisor -> D34
+ *   LED verde -> D26 (con resistencia de 330 Ω)
+ *   LED rojo  -> D27 (con resistencia de 330 Ω)
+ *   Módulo de buzzer de 3 pines: S -> D13, + -> 3V3, - -> GND   (suena con un tono de 2 kHz, sea activo o pasivo)
  */
 
-#if defined(ESP32)
 #include <WiFi.h>
-#else
-#include <ESP8266WiFi.h>
-#endif
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
 
@@ -70,26 +64,12 @@ const float D_CRITICO_CM = ALTURA_CM * 0.85;  // crítico con menos del 15 %: d 
 const float HISTERESIS_CM = 0.5;  // evita que el buzzer parpadee en el límite
 
 // ========================== PINES ============================
-#if defined(ESP32)
 const uint8_t PIN_TRIG      = 19;
 const uint8_t PIN_ECHO      = 18;
 const uint8_t PIN_LED_VERDE = 26;
 const uint8_t PIN_LED_ROJO  = 27;
-const uint8_t PIN_BOMBA     = 25;
 const uint8_t PIN_BUZZER    = 13;
 const uint8_t PIN_TURBIDEZ  = 34;
-#else
-const uint8_t PIN_TRIG      = D5;
-const uint8_t PIN_ECHO      = D6;
-const uint8_t PIN_LED_VERDE = D1;
-const uint8_t PIN_LED_ROJO  = D2;
-const uint8_t PIN_BOMBA     = D7;
-const uint8_t PIN_BUZZER    = D8;
-const uint8_t PIN_TURBIDEZ  = A0;
-#endif
-
-// Ponga false si su módulo de relé se activa con LOW (muchos módulos chinos lo hacen).
-const bool RELE_ACTIVO_ALTO = true;
 
 // Ponga false si el buzzer suena todo el tiempo con el LED verde (su módulo se activa con LOW).
 const bool BUZZER_ACTIVO_ALTO = true;
@@ -135,19 +115,17 @@ void aplicarBuzzer(bool sonar) {
   digitalWrite(PIN_BUZZER, BUZZER_EN_SILENCIO);
 }
 
-void aplicarSalidas(bool ledVerde, bool ledRojo, bool buzzer, bool bomba) {
+void aplicarSalidas(bool ledVerde, bool ledRojo, bool buzzer) {
   digitalWrite(PIN_LED_VERDE, ledVerde ? HIGH : LOW);
   digitalWrite(PIN_LED_ROJO,  ledRojo  ? HIGH : LOW);
   aplicarBuzzer(buzzer);
-  bool nivelRele = RELE_ACTIVO_ALTO ? bomba : !bomba;
-  digitalWrite(PIN_BOMBA, nivelRele ? HIGH : LOW);
 }
 
 void aplicarNivel(Nivel n) {
   switch (n) {
-    case NORMAL:  aplicarSalidas(true,  false, false, true);  break;
-    case BAJO:    aplicarSalidas(false, true,  false, true);  break;
-    case CRITICO: aplicarSalidas(false, true,  true,  false); break;  // bomba apagada: no trabajar en seco
+    case NORMAL:  aplicarSalidas(true,  false, false); break;
+    case BAJO:    aplicarSalidas(false, true,  false); break;
+    case CRITICO: aplicarSalidas(false, true,  true);  break;
   }
 }
 
@@ -189,26 +167,18 @@ float medirDistancia() {
   return (v[ini + m / 2 - 1] + v[ini + m / 2]) / 2.0f;
 }
 
-// Promedio de 16 lecturas. En el ESP32 el voltaje sale de analogReadMilliVolts, que usa la
-// calibración de fábrica del ADC; raw / 1023 * 3.3 se desvía cerca de los 3 V.
+// Promedio de 16 lecturas. El voltaje sale de analogReadMilliVolts, que usa la calibración
+// de fábrica del ADC; raw / 1023 * 3.3 se desvía cerca de los 3 V.
 LecturaTurbidez leerTurbidez() {
   long sumaRaw = 0;
-#if defined(ESP32)
   long sumaMv = 0;
-#endif
   for (int i = 0; i < 16; i++) {
     sumaRaw += analogRead(PIN_TURBIDEZ);
-#if defined(ESP32)
     sumaMv += analogReadMilliVolts(PIN_TURBIDEZ);
-#endif
     delay(5);
   }
   int raw = (int)(sumaRaw / 16);
-#if defined(ESP32)
   return { raw, sumaMv / 16 / 1000.0f };
-#else
-  return { raw, raw / 1023.0f * 3.3f };
-#endif
 }
 
 // ========================= MQTT ==============================
@@ -223,18 +193,17 @@ void alRecibir(char* topic, byte* payload, unsigned int length) {
   const char* estado = doc["estado"] | "normal";
   const char* led    = doc["led"]    | "verde";
   bool buzzer        = doc["buzzer"] | false;
-  bool bomba         = doc["bomba"]  | true;
 
   bool verde = strcmp(led, "verde") == 0;
   bool rojo  = strcmp(led, "rojo") == 0;
-  aplicarSalidas(verde, rojo, buzzer, bomba);
+  aplicarSalidas(verde, rojo, buzzer);
 
   // Sincroniza el estado local para que el respaldo arranque desde aquí.
   if (strcmp(estado, "critico") == 0) nivelLocal = CRITICO;
   else if (strcmp(estado, "bajo") == 0) nivelLocal = BAJO;
   else nivelLocal = NORMAL;
 
-  Serial.printf("<- alerta: estado=%s led=%s buzzer=%d bomba=%d\n", estado, led, buzzer, bomba);
+  Serial.printf("<- alerta: estado=%s led=%s buzzer=%d\n", estado, led, buzzer);
 }
 
 void conectarWiFi() {
@@ -340,7 +309,6 @@ void setup() {
   pinMode(PIN_LED_ROJO, OUTPUT);
   pinMode(PIN_BUZZER, OUTPUT);
   digitalWrite(PIN_BUZZER, BUZZER_EN_SILENCIO);
-  pinMode(PIN_BOMBA, OUTPUT);
   aplicarNivel(NORMAL);
 
   String base = String("cisterna/") + CODIGO;
@@ -348,12 +316,8 @@ void setup() {
   tTurbidez = base + "/turbidez";
   tEstado   = base + "/estado";
   tAlerta   = base + "/alerta";
-#if defined(ESP32)
   analogReadResolution(10);
   clientId  = String("esp32-") + CODIGO + "-" + String((uint32_t)ESP.getEfuseMac(), HEX);
-#else
-  clientId  = String("esp8266-") + CODIGO + "-" + String(ESP.getChipId(), HEX);
-#endif
 
   conectarWiFi();
   ultimoIntentoWiFi = millis();
