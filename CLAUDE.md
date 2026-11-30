@@ -117,9 +117,10 @@ ESP8266 ─MQTT─► Mosquitto ─► NestJS (TypeORM) ─► PostgreSQL
 ## Convenciones
 
 - Textos de la interfaz, mensajes de alerta, errores de la API y comentarios en **español**.
-- Commits en inglés, en una línea, imperativos y sin gitmoji, uno por tema.
-  El trabajo actual está en la rama `fix/revision-2026-11` (la rama
-  `feat/monitoreo-cisterna` ya se fusionó en `main`).
+- Commits en español, en una línea, imperativos y sin gitmoji, uno por tema.
+  Los títulos y las descripciones de los PR también van en español.
+- Cada tema va en su propia rama y su PR va a `main` (no hay rama `develop`).
+  No subir commits a la rama de un PR que ya se fusionó.
 - Colores: un solo tono azul para el agua y la paleta de estados (good/warning/critical)
   definida como tokens en `app/globals.css`, con modo oscuro. Un estado nunca se
   indica solo con color: siempre va con icono y texto.
