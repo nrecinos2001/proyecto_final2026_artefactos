@@ -31,7 +31,7 @@ export function NewDeviceForm({ onCreated }: { onCreated: (d: Device) => void })
       <Field label="Nombre" hint="Ej.: Cisterna de la casa">
         <input required className={inputClass} value={name} onChange={(e) => setName(e.target.value)} />
       </Field>
-      <Field label="Código MQTT" hint="El mismo que usa el ESP8266 en cisterna/<código>/nivel">
+      <Field label="Código MQTT" hint="El mismo que usa el ESP32 en cisterna/<código>/nivel">
         <input
           required
           pattern="[a-zA-Z0-9_\-]+"

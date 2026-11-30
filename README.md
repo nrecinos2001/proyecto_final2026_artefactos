@@ -1,11 +1,11 @@
 # Sistema de Monitoreo IoT para Reservas de Agua en Hogares
 
 Plataforma web y backend del proyecto de Programación de Artefactos (UCA). El
-ESP8266 mide la distancia al agua (HC-SR04) y la turbidez, publica por MQTT, y
+ESP32 mide la distancia al agua (HC-SR04) y la turbidez, publica por MQTT, y
 la plataforma muestra nivel, litros, tiempo restante, calidad del agua y alertas.
 
 ```
-ESP8266 ──MQTT──► Mosquitto ──► Backend NestJS ──► PostgreSQL
+ESP32 ────MQTT──► Mosquitto ──► Backend NestJS ──► PostgreSQL
    ▲                                │  REST /api + eventos en vivo (SSE)
    └──── cisterna/<código>/alerta ◄─┘            ▼
                                          Frontend Next.js
@@ -45,7 +45,7 @@ cp .env.example .env.local
 npm install
 npm run dev
 
-# 4. (Opcional) Simular el ESP8266 sin hardware
+# 4. (Opcional) Simular el ESP32 sin hardware
 cd ../artefactos_backend
 yarn simulador                 # cisterna "demo" que se vacía y se llena, con pausas
 yarn simulador --turbia        # además el agua se ensucia después de la primera pausa
@@ -58,12 +58,12 @@ automáticamente con el primer mensaje MQTT que publique su código.
 Para cambiar la configuración y los límites, y para probar cada flujo paso a
 paso, vea la [guía de operación](docs/OPERACION.md).
 
-## Contrato MQTT para el firmware del ESP8266
+## Contrato MQTT para el firmware del ESP32
 
 Broker: `mqtt://<ip-del-servidor>:1883`, sin usuario en desarrollo. `<código>` es
 el identificador de la cisterna (letras, números, `-`, `_`), p. ej. `cisterna-01`.
 
-### El ESP8266 publica
+### El ESP32 publica
 
 | Tópico | Cuándo | Payload (cualquiera de estas formas) |
 |---|---|---|
@@ -72,11 +72,12 @@ el identificador de la cisterna (letras, números, `-`, `_`), p. ej. `cisterna-0
 | `cisterna/<código>/estado` | Al conectar `online` (retenido); como *Last Will* `offline`, también **retenido** | `online` / `offline` |
 
 - La distancia es del sensor (tapa) a la superficie del agua, en centímetros.
-- El voltaje de turbidez es el de la entrada A0 (después del divisor 10 kΩ / 20 kΩ).
+- El voltaje de turbidez es el del pin D34, después de un divisor de tres resistencias
+  de 330 Ω (una arriba y dos en serie hacia GND, relación 2/3).
   Si se envía solo `raw`, el backend calcula `raw / 1023 × 3.3`.
 - QoS 1 recomendado.
 
-### El ESP8266 se suscribe
+### El ESP32 se suscribe
 
 `cisterna/<código>/alerta` (retenido, se publica cuando cambia el estado del nivel):
 
@@ -94,7 +95,7 @@ Los umbrales (bajo 30 %, crítico 15 %, reserva 10 % por defecto) se configuran
 desde la plataforma, así el firmware no necesita recompilarse. El backend vuelve
 a publicar este mensaje cada vez que se reconecta al broker.
 
-Respaldo local: si el ESP8266 pasa 60 s sin conexión al broker, debe decidir el
+Respaldo local: si el ESP32 pasa 60 s sin conexión al broker, debe decidir el
 LED y el buzzer por su cuenta con umbrales de distancia propios. Para la maqueta
 (caja de 8 L, H = 15.2 cm): nivel bajo si d > 10.6 cm y crítico si d > 12.9 cm.
 
@@ -107,7 +108,7 @@ docker exec cisterna_mosquitto mosquitto_sub -t 'cisterna/#' -v
 
 ## Demo en red local (celular)
 
-1. Conecte la laptop, el ESP8266 y el celular a la misma red. Un hotspot de
+1. Conecte la laptop, el ESP32 y el celular a la misma red. Un hotspot de
    celular evita los portales cautivos de las redes de la universidad.
 2. Busque la IP de la laptop con `ipconfig` (Dirección IPv4, p. ej. `192.168.0.8`).
 3. Backend: en `artefactos_backend/.env` ponga `FRONTEND_URL=*` para aceptar
@@ -124,7 +125,7 @@ docker exec cisterna_mosquitto mosquitto_sub -t 'cisterna/#' -v
    ```powershell
    New-NetFirewallRule -DisplayName "Cisterna demo" -Direction Inbound -Protocol TCP -LocalPort 3000,3001,1883 -Action Allow -Profile Private
    ```
-6. En el celular abra `http://<IP>:3000`. El ESP8266 usa `mqtt://<IP>:1883`.
+6. En el celular abra `http://<IP>:3000`. El ESP32 usa `mqtt://<IP>:1883`.
 
 ## Avisos por Telegram
 

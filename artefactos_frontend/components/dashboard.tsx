@@ -382,7 +382,7 @@ function QualityCard({
               {" · "}
               {cleaning.due
                 ? "ya se cumplió el periodo de limpieza"
-                : `próxima en ${cleaning.daysUntilDue} días`}
+                : `próxima en ${cleaning.daysUntilDue} día${cleaning.daysUntilDue === 1 ? "" : "s"}`}
             </dd>
           </div>
         </dl>
@@ -467,7 +467,7 @@ function Simulator({ deviceId, heightCm }: { deviceId: string; heightCm: number 
   return (
     <details className="rounded-xl border border-dashed border-border p-4">
       <summary className="cursor-pointer text-sm font-medium text-muted">
-        Simular lecturas (pruebas sin el ESP8266)
+        Simular lecturas (pruebas sin el ESP32)
       </summary>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <div className="flex items-end gap-2">

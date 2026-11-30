@@ -1,5 +1,5 @@
 /**
- * Lectura tolerante de los payloads del ESP8266. Se acepta un número plano
+ * Lectura tolerante de los payloads del ESP32. Se acepta un número plano
  * ("12.3") o JSON con nombres en español o inglés.
  */
 function parse(payload: string): unknown {
@@ -40,7 +40,7 @@ export function parseLevelPayload(
   return { distanceCm };
 }
 
-/** ADC del ESP8266 (NodeMCU): 0..1023 ↔ 0..3.3 V */
+/** ADC del ESP32 configurado a 10 bits: 0..1023 ↔ 0..3.3 V */
 export const ADC_MAX = 1023;
 export const ADC_VREF = 3.3;
 

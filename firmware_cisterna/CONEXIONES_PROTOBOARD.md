@@ -7,7 +7,6 @@ Circuito del nodo con el ESP32 DevKit V1 en una protoboard de 30 filas (de a1 a 
 - En cada número hay dos grupos de 5 huecos unidos por dentro: de a a e, y de f a j. El canal del centro los separa. Por ejemplo, a8, b8, c8, d8 y e8 están unidos, pero f8 no.
 - El ESP32 es muy ancho para esta protoboard, así que va afuera, al lado. Pónganlo boca abajo para que los pines queden hacia arriba y conecten cada pin con un cable macho-hembra: la punta hembra en el pin y la punta macho en el hueco.
 - El sensor ultrasónico y el buzzer también van con cables macho-hembra. Si los cables del sensor de turbidez terminan en conector hembra, usen cables macho-macho.
-- El pin D25 del ESP32 queda libre. El firmware lo usa para un relé de bomba opcional y, sin nada conectado, no afecta al resto del circuito.
 - Armen todo con el ESP32 desconectado del USB.
 
 Material: 8 resistencias de 330 Ohm, un LED verde, un LED rojo, 3 cables macho-macho para los puentes y 16 cables macho-hembra.

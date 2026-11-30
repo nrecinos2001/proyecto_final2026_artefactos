@@ -84,7 +84,7 @@ export function DeviceList() {
           <div className="flex flex-col gap-2 py-6 text-center text-sm text-muted">
             <p className="text-base font-medium text-foreground">Todavía no hay cisternas</p>
             <p>
-              Agregue una con el botón de arriba, o encienda el ESP8266: al publicar en{" "}
+              Agregue una con el botón de arriba, o encienda el ESP32: al publicar en{" "}
               <code className="font-mono">cisterna/&lt;código&gt;/nivel</code> se registra sola.
             </p>
           </div>

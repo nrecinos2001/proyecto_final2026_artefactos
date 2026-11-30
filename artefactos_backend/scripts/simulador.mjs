@@ -1,4 +1,4 @@
-// Simulador del ESP8266: publica lecturas por MQTT igual que lo hará el firmware.
+// Simulador del ESP32: publica lecturas por MQTT igual que lo hará el firmware.
 //
 //   yarn simulador                         # cisterna "demo", se vacía y se llena
 //   yarn simulador --code=cisterna-01 --interval=5 --turbia

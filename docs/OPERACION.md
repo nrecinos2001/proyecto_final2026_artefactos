@@ -208,7 +208,7 @@ Abra en paralelo:
 
 Las lecturas se pueden inyectar de dos formas:
 
-- **Por MQTT** (prueba el camino real del ESP8266):
+- **Por MQTT** (prueba el camino real del ESP32):
   ```bash
   docker exec cisterna_mosquitto mosquitto_pub -t cisterna/demo/nivel -m '{"distancia": 6}'
   ```
@@ -457,7 +457,7 @@ yarn simulador --quieto --turbia                             # nivel fijo; el ag
 
 **Resultado esperado:** el tablero recorre normal → bajo → crítico → llenando →
 normal, con sus alertas, y el simulador imprime los mensajes `alerta` que recibe
-del backend (lo mismo que verá el ESP8266).
+del backend (lo mismo que verá el ESP32).
 
 Con `--turbia` y `stableMinutes` = 1 (sección 1.7):
 
