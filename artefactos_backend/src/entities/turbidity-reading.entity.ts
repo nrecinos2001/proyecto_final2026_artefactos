@@ -20,7 +20,7 @@ export class TurbidityReading {
   @ManyToOne(() => Device, { onDelete: 'CASCADE' })
   device: Device;
 
-  /** Voltaje en la entrada A0 (después del divisor). A mayor turbidez, menor voltaje. */
+  /** Voltaje en el pin D34 (después del divisor). A mayor turbidez, menor voltaje. */
   @Column('double precision')
   voltage: number;
 

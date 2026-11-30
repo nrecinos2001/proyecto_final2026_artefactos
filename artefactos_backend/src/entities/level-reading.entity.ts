@@ -21,7 +21,7 @@ export class LevelReading {
   @ManyToOne(() => Device, { onDelete: 'CASCADE' })
   device: Device;
 
-  /** Distancia medida por el HC-SR04 (mediana enviada por el ESP8266), cm */
+  /** Distancia medida por el HC-SR04 (mediana enviada por el ESP32), cm */
   @Column('double precision')
   distanceCm: number;
 

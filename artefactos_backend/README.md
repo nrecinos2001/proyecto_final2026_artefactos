@@ -6,7 +6,7 @@ NestJS 11 + TypeORM + PostgreSQL + MQTT (Mosquitto). Ver el
 ```bash
 docker compose up -d   # Mosquitto (1883, 9001 ws) + PostgreSQL (5433)
 yarn start:dev         # API en http://localhost:3001/api
-yarn simulador         # ESP8266 simulado
+yarn simulador         # ESP32 simulado
 yarn semilla           # 3 días de historial para la demo del perfil
 yarn test              # pruebas unitarias
 yarn test:e2e          # pruebas de punta a punta (necesita docker compose arriba)
@@ -17,7 +17,7 @@ yarn test:e2e          # pruebas de punta a punta (necesita docker compose arrib
 | Ruta | Responsabilidad |
 |---|---|
 | `src/common/water-math.ts` | Cálculos puros: litros, regresión con prueba de significancia, perfil EMA, tiempo restante, turbidez |
-| `src/common/payload.ts` | Lectura tolerante de los payloads del ESP8266 |
+| `src/common/payload.ts` | Lectura tolerante de los payloads del ESP32 |
 | `src/common/csv.ts` | Formato CSV de las exportaciones |
 | `src/entities/` | Tablas: `devices`, `calibration_points`, `level_readings`, `turbidity_readings`, `daily_consumption`, `alerts` |
 | `src/mqtt/` | Conexión al broker, suscripción, publicación y republicación al reconectar |

@@ -46,7 +46,7 @@ const SIMULATION_RANGES = {
 };
 
 /**
- * Procesa los mensajes del ESP8266: guarda lecturas, actualiza el estado de la
+ * Procesa los mensajes del ESP32: guarda lecturas, actualiza el estado de la
  * cisterna, genera alertas, publica el estado de LED/buzzer por MQTT y empuja
  * los cambios al navegador por SSE.
  */
@@ -246,7 +246,7 @@ export class IngestionService implements OnModuleInit {
     this.publishLocalAlert(device, state, percent);
   }
 
-  /** Mensaje retenido que el ESP8266 puede usar para el LED rojo/verde y el buzzer */
+  /** Mensaje retenido que el ESP32 puede usar para el LED rojo/verde y el buzzer */
   private publishLocalAlert(
     device: Device,
     state: LevelState,

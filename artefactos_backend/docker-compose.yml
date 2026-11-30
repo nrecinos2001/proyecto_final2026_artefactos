@@ -1,6 +1,6 @@
 # Servicios de infraestructura para desarrollo local.
 #   docker compose up -d
-# - Mosquitto (broker MQTT): 1883 (TCP, lo usa el ESP8266 y el backend) y 9001 (WebSockets)
+# - Mosquitto (broker MQTT): 1883 (TCP, lo usa el ESP32 y el backend) y 9001 (WebSockets)
 # - PostgreSQL: expuesto en el puerto 5433 del host para no chocar con otra instancia local
 services:
   mosquitto:

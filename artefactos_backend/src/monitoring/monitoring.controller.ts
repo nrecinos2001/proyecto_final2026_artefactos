@@ -198,7 +198,7 @@ export class MonitoringController {
     await this.profiles.reset(await this.devices.findOne(id));
   }
 
-  /** Inyecta una lectura como si viniera del ESP8266 (pruebas sin hardware) */
+  /** Inyecta una lectura como si viniera del ESP32 (pruebas sin hardware) */
   @Post('devices/:id/simulate')
   async simulate(
     @Param('id', ParseUUIDPipe) id: string,

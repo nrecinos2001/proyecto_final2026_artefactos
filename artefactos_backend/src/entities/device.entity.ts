@@ -11,7 +11,7 @@ import { CalibrationPoint } from './calibration-point.entity';
 export type LevelState = 'normal' | 'bajo' | 'critico';
 
 /**
- * Una cisterna monitoreada por un ESP8266.
+ * Una cisterna monitoreada por un ESP32.
  * `code` es el identificador que el dispositivo usa en los tópicos MQTT:
  *   cisterna/<code>/nivel, cisterna/<code>/turbidez
  */
