@@ -28,6 +28,7 @@ import { StatusService } from './status.service';
 
 /** Puntos porcentuales extra para salir de un estado de alerta (evita parpadeo) */
 const LEVEL_HYSTERESIS = 2;
+const MAX_CM_OVER_HEIGHT = 1;
 /** Una referencia de turbidez se toma del promedio de las lecturas válidas recientes */
 const REFERENCE_LOOKBACK_MS = 15 * 60_000;
 
@@ -126,6 +127,13 @@ export class IngestionService implements OnModuleInit {
       case 'nivel': {
         const data = parseLevelPayload(msg.payload);
         if (!data) return this.invalid(msg);
+        if (data.distanceCm > device.heightCm + MAX_CM_OVER_HEIGHT) {
+          this.logger.warn(
+            `Distancia de ${device.code} descartada: ${data.distanceCm} cm supera la altura de ${device.heightCm} cm`,
+          );
+          await this.markSeen(device);
+          break;
+        }
         await this.ingestLevel(device, data.distanceCm);
         break;
       }

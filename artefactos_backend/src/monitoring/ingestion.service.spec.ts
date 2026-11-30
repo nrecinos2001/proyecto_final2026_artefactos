@@ -66,6 +66,30 @@ describe('IngestionService', () => {
     expect(unhandled).not.toHaveBeenCalled();
   });
 
+  it('una distancia mayor que la altura de la cisterna se descarta y solo la marca como vista', async () => {
+    const save = jest.fn();
+    const patchState = jest.fn().mockResolvedValue(undefined);
+    const resolve = jest.fn().mockResolvedValue(undefined);
+    const { receive } = buildService({
+      levels: { save, create: jest.fn() },
+      devices: {
+        findByCode: () => Promise.resolve(device({ heightCm: 15.2 })),
+        patchState,
+        getCalibration: jest.fn().mockResolvedValue([]),
+      },
+      alerts: { resolve },
+    });
+
+    await receive({ deviceCode: 'demo', kind: 'nivel', payload: '34' });
+
+    expect(save).not.toHaveBeenCalled();
+    expect(patchState).toHaveBeenCalledWith(
+      expect.objectContaining({ code: 'demo' }),
+      { lastSeenAt: expect.any(Date) as Date },
+    );
+    expect(resolve).toHaveBeenCalledWith('d1', ['DESCONECTADO']);
+  });
+
   it('simular turbidez fuera de 0-5 V es rechazado', async () => {
     const { service } = buildService();
     await expect(service.simulate(device(), 'turbidez', 999)).rejects.toThrow(
